@@ -27,8 +27,25 @@ jobs:
 
       # npx, not ./node_modules/.bin/electron: on the Windows runner the default
       # shell is PowerShell and the extension-less POSIX shim is not runnable.
+      # Output is captured so a failure explains itself in the step summary and
+      # in an annotation, which are readable on a public repo without signing in.
       - name: Backend smoke tests
-        run: npx electron scripts/smoke.js
+        shell: bash
+        run: |
+          set -o pipefail
+          npx electron scripts/smoke.js 2>&1 | tee smoke.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            {
+              echo "### Backend smoke tests failed"
+              echo '```'
+              tail -30 smoke.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            first=$(grep -m1 -i -E "error|assert|throw|not found|cannot" smoke.log || true)
+            echo "::error::smoke failed: ${first:-see the step summary}"
+          fi
+          exit "$status"
         env:
           ELECTRON_RUN_AS_NODE: '1'
 
