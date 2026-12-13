@@ -32,9 +32,10 @@ jobs:
       - name: Backend smoke tests
         shell: bash
         run: |
-          set -o pipefail
-          npx electron scripts/smoke.js 2>&1 | tee smoke.log
-          status=${PIPESTATUS[0]}
+          # GitHub runs bash with -e -o pipefail, so the failing pipeline is
+          # captured with || instead of relying on PIPESTATUS after the fact.
+          status=0
+          npx electron scripts/smoke.js 2>&1 | tee smoke.log || status=$?
           if [ "$status" -ne 0 ]; then
             {
               echo "### Backend smoke tests failed"
