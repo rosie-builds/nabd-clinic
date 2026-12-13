@@ -56,7 +56,9 @@ ok('appointment clash detection', () => {
   const doctor = doctors.list()[0];
   const slot = appointments.nextFree(doctor.id, today);
   assert.ok(slot, 'expected a free slot');
-  const created = appointments.create({ patient_id: patient.id, doctor_id: doctor.id, starts_at: slot.starts_at, duration_min: 20 });
+  // Book the gap nextFree actually offered: doctors' slots are 15/20/25/30 minutes,
+  // so a hardcoded 20 can overlap the next booking and look like a clash.
+  const created = appointments.create({ patient_id: patient.id, doctor_id: doctor.id, starts_at: slot.starts_at, duration_min: slot.duration_min });
   assert.equal(created.status, 'scheduled');
   let clashed = false;
   try {
