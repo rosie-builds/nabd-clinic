@@ -43,10 +43,12 @@ jobs:
               tail -30 smoke.log
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            key=$(grep -m1 -E "Error|error TS|Cannot find|MODULE_NOT_FOUND|NODE_MODULE_VERSION|was compiled|not a valid" smoke.log || true)
-            echo "::error::smoke: ${key:-no error line matched}"
-            echo "::error::smoke last line: $(tail -1 smoke.log)"
-            echo "::error::smoke first line: $(head -1 smoke.log)"
+            # Annotations are readable without signing in, so the last lines of
+            # the log go out one per annotation: that is where the assertion says
+            # which check failed and why.
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::smoke tail: ${line//\%/\%25}"
+            done < <(tail -8 smoke.log)
           fi
           exit "$status"
         env:
