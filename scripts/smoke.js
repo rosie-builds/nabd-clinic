@@ -117,7 +117,7 @@ ok('reports: dashboard, trend, revenue, diagnoses, unpaid', () => {
   const dash = reports.dashboard({ date: today });
   assert.ok(dash.counts.patients > 0);
   assert.equal(dash.trend.length, 14);
-  assert.equal(reports.visitsPerDay({ from: shift(today, -6), to: today }).length, 8);
+  assert.equal(reports.visitsPerDay({ from: shift(today, -6), to: today }).length, 7);
   assert.ok(reports.revenueByDoctor({ from: shift(today, -30), to: today }).length >= 6);
   assert.ok(reports.topDiagnoses({ from: shift(today, -30), to: today }).length > 0);
   assert.ok(reports.unpaid({ limit: 5 }).length <= 5);
@@ -177,8 +177,12 @@ console.log(`\n${passed} checks passed.`);
 db.close();
 fs.rmSync(dir, { recursive: true, force: true });
 
+// Pure calendar arithmetic in UTC: building a local-midnight Date and calling
+// toISOString() shifts the result back a day in any positive UTC offset, which
+// made these windows one day wider on a UTC runner than on the author's machine.
 function shift(iso, days) {
-  const d = new Date(iso + 'T00:00:00');
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
 }
