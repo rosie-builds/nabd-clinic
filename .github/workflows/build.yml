@@ -43,8 +43,10 @@ jobs:
               tail -30 smoke.log
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            first=$(grep -m1 -i -E "error|assert|throw|not found|cannot" smoke.log || true)
-            echo "::error::smoke failed: ${first:-see the step summary}"
+            key=$(grep -m1 -E "Error|error TS|Cannot find|MODULE_NOT_FOUND|NODE_MODULE_VERSION|was compiled|not a valid" smoke.log || true)
+            echo "::error::smoke: ${key:-no error line matched}"
+            echo "::error::smoke last line: $(tail -1 smoke.log)"
+            echo "::error::smoke first line: $(head -1 smoke.log)"
           fi
           exit "$status"
         env:
