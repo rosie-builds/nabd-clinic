@@ -1,8 +1,6 @@
 node_modules/
 dist/
 release/
-*.log
-*.db
-*.db-wal
-*.db-shm
-.DS_Store
+.demo/
+build-info.json
+dist-deliver/

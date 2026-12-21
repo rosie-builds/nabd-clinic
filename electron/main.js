@@ -1,67 +1,61 @@
 'use strict';
-
-const { app, BrowserWindow, Menu, shell, dialog } = require('electron');
+const { app, BrowserWindow, dialog, Notification, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { openDatabase, closeDatabase } = require('./db');
-const { registerIpc } = require('./ipc');
+const { loadConfig } = require('./core/config');
+const { buildPaths } = require('./core/paths');
+const { createApp } = require('./core/app');
+const { registerIpc } = require('./core/ipc');
 
-app.setName('Nabd Clinic');
-if (process.platform === 'win32') app.setAppUserModelId('com.nabd.clinic');
-
-const dataDir = process.env.CLINIC_DATA_DIR
-  ? path.resolve(process.env.CLINIC_DATA_DIR)
-  : path.join(app.getPath('userData'));
-fs.mkdirSync(dataDir, { recursive: true });
-const dbFile = path.join(dataDir, 'clinic.db');
-
+const config = loadConfig();
+const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 let mainWindow = null;
+let service = null;
+let backupTimer = null;
 
-function buildMenu() {
-  const template = [
-    {
-      label: 'ملف',
-      submenu: [
-        { label: 'نسخة احتياطية كاملة…', accelerator: 'CmdOrCtrl+Shift+B', click: () => mainWindow && mainWindow.webContents.send('menu:backup') },
-        { type: 'separator' },
-        { label: 'خروج', role: 'quit' },
-      ],
-    },
-    { label: 'تعديل', submenu: [{ role: 'undo', label: 'تراجع' }, { role: 'redo', label: 'إعادة' }, { type: 'separator' }, { role: 'cut', label: 'قص' }, { role: 'copy', label: 'نسخ' }, { role: 'paste', label: 'لصق' }, { role: 'selectAll', label: 'تحديد الكل' }] },
-    {
-      label: 'عرض',
-      submenu: [
-        { role: 'reload', label: 'إعادة تحميل' },
-        { role: 'toggleDevTools', label: 'أدوات المطور' },
-        { type: 'separator' },
-        { role: 'resetZoom', label: 'حجم افتراضي' },
-        { role: 'zoomIn', label: 'تكبير' },
-        { role: 'zoomOut', label: 'تصغير' },
-        { type: 'separator' },
-        { role: 'togglefullscreen', label: 'ملء الشاشة' },
-      ],
-    },
-    {
-      label: 'مساعدة',
-      submenu: [
-        { label: 'مجلد البيانات', click: () => shell.showItemInFolder(dbFile) },
-        { label: 'حول نبض', click: () => dialog.showMessageBox({ title: 'نبض', message: `نبض — إدارة العيادة\nالإصدار ${app.getVersion()}`, detail: `قاعدة البيانات: ${dbFile}` }) },
-      ],
-    },
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+// One instance per user profile: two copies writing one SQLite file is trouble.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+}
+
+function fontPath() {
+  return path.join(config.root, 'assets', 'fonts', 'ElMessiri.ttf');
+}
+
+/** Print HTML to a real PDF with Chromium (correct Arabic shaping + RTL). */
+async function printPdf(html) {
+  const tmp = path.join(app.getPath('temp'), `print-${Date.now()}.html`);
+  fs.writeFileSync(tmp, html, 'utf8');
+  const win = new BrowserWindow({
+    show: false,
+    webPreferences: { offscreen: false, javascript: false, sandbox: true },
+  });
+  try {
+    await win.loadFile(tmp);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const data = await win.webContents.printToPDF({
+      printBackground: true,
+      pageSize: 'A4',
+      landscape: true,
+      margins: { top: 0.4, bottom: 0.5, left: 0.3, right: 0.3 },
+      preferCSSPageSize: true,
+    });
+    return data;
+  } finally {
+    win.destroy();
+    try { fs.unlinkSync(tmp); } catch (error) { /* temp file */ }
+  }
 }
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 1120,
-    minHeight: 700,
+    width: 1360,
+    height: 860,
+    minWidth: 1024,
+    minHeight: 680,
     show: false,
-    backgroundColor: '#F4F6FA',
-    title: 'نبض — إدارة العيادة',
-    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    backgroundColor: '#f8fafc',
+    title: config.name.ar,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -73,52 +67,72 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
 
-  const devUrl = process.env.VITE_DEV_SERVER_URL;
-  if (devUrl) mainWindow.loadURL(devUrl);
-  else mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  if (isDev) {
+    mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
+  } else {
+    mainWindow.loadFile(path.join(config.root, 'dist', 'index.html'));
+  }
 
-  // Keep the app inside its own window: external links go to the system browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith('file://') && !url.startsWith('http://localhost')) event.preventDefault();
-  });
-  mainWindow.on('closed', () => { mainWindow = null; });
 }
 
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
-  app.quit();
-} else {
-  app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
+function startBackupTimer() {
+  if (backupTimer) clearInterval(backupTimer);
+  const minutes = Number(service.settings.get('autoBackupMinutes', 30)) || 0;
+  if (minutes <= 0) return;
+  backupTimer = setInterval(() => {
+    try {
+      const result = service.autoBackup();
+      service.notifications.add({ level: 'info', title: 'نسخة تلقائية', body: path.basename(result.dbFile) });
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('notifications:changed');
+    } catch (error) {
+      console.error('auto backup failed', error.message);
     }
-  });
-
-  app.whenReady().then(() => {
-    openDatabase(dbFile);
-    if (process.env.CLINIC_SEED === '1') {
-      const { seedDemo, isEmpty } = require('./db/seed');
-      if (isEmpty(require('./db').getDb())) {
-        const counts = seedDemo(require('./db').getDb());
-        console.log('Seeded demo data:', counts);
-      }
-    }
-    registerIpc({ appVersion: app.getVersion(), dataDir });
-    buildMenu();
-    createWindow();
-    app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
-  });
-
-  app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
-  });
-
-  app.on('before-quit', () => {
-    try { closeDatabase(); } catch (_) {}
-  });
+  }, minutes * 60 * 1000);
 }
+
+app.whenReady().then(() => {
+  const paths = buildPaths({ userDataDir: app.getPath('userData'), product: config.product });
+  service = createApp({
+    config,
+    paths,
+    migrationsDir: path.join(__dirname, 'core', 'migrations'),
+    printPdf,
+    log: (message) => console.log(message),
+  });
+
+  registerIpc({
+    app,
+    getService: () => service,
+    getWindow: () => mainWindow,
+    config,
+    paths,
+    dialog,
+    Notification,
+    fontPath: fontPath(),
+    restart: () => { app.relaunch(); app.exit(0); },
+    onSettingsChanged: () => startBackupTimer(),
+  });
+
+  createWindow();
+  startBackupTimer();
+
+  // Daily reminder in the last 4 days, on the grace day, and when locked.
+  service.licenseReminder();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+
+app.on('before-quit', () => {
+  if (backupTimer) clearInterval(backupTimer);
+  try { if (service) service.close(); } catch (error) { /* already closed */ }
+});

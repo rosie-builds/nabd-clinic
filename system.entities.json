@@ -1,0 +1,496 @@
+{
+  "patients": {
+    "key": "patients",
+    "table": "patients",
+    "label": {
+      "ar": "المرضى",
+      "en": "Patients"
+    },
+    "singular": {
+      "ar": "مريض",
+      "en": "Patient"
+    },
+    "defaultSort": "created_at",
+    "defaultDir": "desc",
+    "columns": [
+      {
+        "key": "id",
+        "label": {
+          "ar": "الكود",
+          "en": "ID"
+        },
+        "type": "text",
+        "width": 120,
+        "readonly": true,
+        "sortable": true
+      },
+      {
+        "key": "name",
+        "label": {
+          "ar": "الاسم",
+          "en": "Name"
+        },
+        "type": "text",
+        "required": true,
+        "width": 220,
+        "searchable": true,
+        "sortable": true
+      },
+      {
+        "key": "phone",
+        "label": {
+          "ar": "الموبايل",
+          "en": "Phone"
+        },
+        "type": "text",
+        "width": 150,
+        "searchable": true,
+        "sortable": true,
+        "unique": true
+      },
+      {
+        "key": "gender",
+        "label": {
+          "ar": "النوع",
+          "en": "Gender"
+        },
+        "type": "select",
+        "width": 110,
+        "options": [
+          {
+            "value": "male",
+            "label": {
+              "ar": "ذكر",
+              "en": "Male"
+            }
+          },
+          {
+            "value": "female",
+            "label": {
+              "ar": "أنثى",
+              "en": "Female"
+            }
+          }
+        ]
+      },
+      {
+        "key": "birth_date",
+        "label": {
+          "ar": "تاريخ الميلاد",
+          "en": "Birth date"
+        },
+        "type": "date",
+        "width": 140,
+        "sortable": true
+      },
+      {
+        "key": "address",
+        "label": {
+          "ar": "العنوان",
+          "en": "Address"
+        },
+        "type": "text",
+        "width": 220,
+        "searchable": true
+      },
+      {
+        "key": "notes",
+        "label": {
+          "ar": "ملاحظات",
+          "en": "Notes"
+        },
+        "type": "text",
+        "width": 240,
+        "hidden": true
+      },
+      {
+        "key": "created_at",
+        "label": {
+          "ar": "تاريخ التسجيل",
+          "en": "Registered"
+        },
+        "type": "date",
+        "width": 160,
+        "sortable": true,
+        "readonly": true
+      },
+      {
+        "key": "updated_at",
+        "label": {
+          "ar": "آخر تعديل",
+          "en": "Updated"
+        },
+        "type": "date",
+        "width": 160,
+        "sortable": true,
+        "readonly": true,
+        "hidden": true
+      },
+      {
+        "key": "rev",
+        "label": {
+          "ar": "نسخة",
+          "en": "Rev"
+        },
+        "type": "number",
+        "width": 70,
+        "readonly": true,
+        "hidden": true
+      },
+      {
+        "key": "deleted_at",
+        "label": {
+          "ar": "محذوف",
+          "en": "Deleted"
+        },
+        "type": "date",
+        "width": 140,
+        "readonly": true,
+        "hidden": true
+      }
+    ]
+  },
+  "appointments": {
+    "key": "appointments",
+    "table": "appointments",
+    "label": {
+      "ar": "المواعيد",
+      "en": "Appointments"
+    },
+    "singular": {
+      "ar": "ميعاد",
+      "en": "Appointment"
+    },
+    "defaultSort": "scheduled_at",
+    "defaultDir": "desc",
+    "columns": [
+      {
+        "key": "id",
+        "label": {
+          "ar": "الكود",
+          "en": "ID"
+        },
+        "type": "text",
+        "width": 120,
+        "readonly": true,
+        "sortable": true
+      },
+      {
+        "key": "patient_id",
+        "label": {
+          "ar": "المريض",
+          "en": "Patient"
+        },
+        "type": "ref",
+        "ref": "patients",
+        "width": 200,
+        "searchable": true,
+        "sortable": true,
+        "required": true
+      },
+      {
+        "key": "doctor",
+        "label": {
+          "ar": "الطبيب",
+          "en": "Doctor"
+        },
+        "type": "text",
+        "width": 160,
+        "searchable": true,
+        "sortable": true
+      },
+      {
+        "key": "scheduled_at",
+        "label": {
+          "ar": "الميعاد",
+          "en": "Scheduled"
+        },
+        "type": "text",
+        "required": true,
+        "width": 170,
+        "searchable": true,
+        "sortable": true
+      },
+      {
+        "key": "duration_min",
+        "label": {
+          "ar": "المدة (دقيقة)",
+          "en": "Minutes"
+        },
+        "type": "number",
+        "width": 110
+      },
+      {
+        "key": "status",
+        "label": {
+          "ar": "الحالة",
+          "en": "Status"
+        },
+        "type": "select",
+        "width": 130,
+        "options": [
+          {
+            "value": "booked",
+            "label": {
+              "ar": "محجوز",
+              "en": "Booked"
+            }
+          },
+          {
+            "value": "done",
+            "label": {
+              "ar": "تم",
+              "en": "Done"
+            }
+          },
+          {
+            "value": "cancelled",
+            "label": {
+              "ar": "ملغي",
+              "en": "Cancelled"
+            }
+          },
+          {
+            "value": "no_show",
+            "label": {
+              "ar": "لم يحضر",
+              "en": "No show"
+            }
+          }
+        ]
+      },
+      {
+        "key": "fee",
+        "label": {
+          "ar": "الكشف",
+          "en": "Fee"
+        },
+        "type": "money",
+        "width": 110
+      },
+      {
+        "key": "notes",
+        "label": {
+          "ar": "ملاحظات",
+          "en": "Notes"
+        },
+        "type": "text",
+        "width": 220,
+        "hidden": true
+      },
+      {
+        "key": "created_at",
+        "label": {
+          "ar": "تاريخ الإضافة",
+          "en": "Created"
+        },
+        "type": "date",
+        "width": 160,
+        "sortable": true,
+        "readonly": true
+      },
+      {
+        "key": "updated_at",
+        "label": {
+          "ar": "آخر تعديل",
+          "en": "Updated"
+        },
+        "type": "date",
+        "width": 160,
+        "sortable": true,
+        "readonly": true,
+        "hidden": true
+      },
+      {
+        "key": "rev",
+        "label": {
+          "ar": "نسخة",
+          "en": "Rev"
+        },
+        "type": "number",
+        "width": 70,
+        "readonly": true,
+        "hidden": true
+      },
+      {
+        "key": "deleted_at",
+        "label": {
+          "ar": "محذوف",
+          "en": "Deleted"
+        },
+        "type": "date",
+        "width": 140,
+        "readonly": true,
+        "hidden": true
+      }
+    ]
+  },
+  "invoices": {
+    "key": "invoices",
+    "table": "invoices",
+    "label": {
+      "ar": "الفواتير",
+      "en": "Invoices"
+    },
+    "singular": {
+      "ar": "فاتورة",
+      "en": "Invoice"
+    },
+    "defaultSort": "issue_date",
+    "defaultDir": "desc",
+    "columns": [
+      {
+        "key": "id",
+        "label": {
+          "ar": "الكود",
+          "en": "ID"
+        },
+        "type": "text",
+        "width": 120,
+        "readonly": true,
+        "sortable": true
+      },
+      {
+        "key": "number",
+        "label": {
+          "ar": "رقم الفاتورة",
+          "en": "Invoice no."
+        },
+        "type": "text",
+        "required": true,
+        "width": 150,
+        "searchable": true,
+        "sortable": true
+      },
+      {
+        "key": "patient_id",
+        "label": {
+          "ar": "المريض",
+          "en": "Patient"
+        },
+        "type": "ref",
+        "ref": "patients",
+        "width": 200,
+        "searchable": true,
+        "sortable": true
+      },
+      {
+        "key": "issue_date",
+        "label": {
+          "ar": "تاريخ الإصدار",
+          "en": "Issued"
+        },
+        "type": "date",
+        "required": true,
+        "width": 130,
+        "sortable": true
+      },
+      {
+        "key": "total",
+        "label": {
+          "ar": "الإجمالي",
+          "en": "Total"
+        },
+        "type": "money",
+        "width": 120,
+        "sortable": true
+      },
+      {
+        "key": "paid",
+        "label": {
+          "ar": "المدفوع",
+          "en": "Paid"
+        },
+        "type": "money",
+        "width": 120
+      },
+      {
+        "key": "status",
+        "label": {
+          "ar": "الحالة",
+          "en": "Status"
+        },
+        "type": "select",
+        "width": 120,
+        "options": [
+          {
+            "value": "unpaid",
+            "label": {
+              "ar": "غير مدفوعة",
+              "en": "Unpaid"
+            }
+          },
+          {
+            "value": "partial",
+            "label": {
+              "ar": "مدفوعة جزئيًا",
+              "en": "Partial"
+            }
+          },
+          {
+            "value": "paid",
+            "label": {
+              "ar": "مدفوعة",
+              "en": "Paid"
+            }
+          }
+        ]
+      },
+      {
+        "key": "notes",
+        "label": {
+          "ar": "ملاحظات",
+          "en": "Notes"
+        },
+        "type": "text",
+        "width": 220,
+        "hidden": true
+      },
+      {
+        "key": "created_at",
+        "label": {
+          "ar": "تاريخ الإضافة",
+          "en": "Created"
+        },
+        "type": "date",
+        "width": 160,
+        "sortable": true,
+        "readonly": true
+      },
+      {
+        "key": "updated_at",
+        "label": {
+          "ar": "آخر تعديل",
+          "en": "Updated"
+        },
+        "type": "date",
+        "width": 160,
+        "sortable": true,
+        "readonly": true,
+        "hidden": true
+      },
+      {
+        "key": "rev",
+        "label": {
+          "ar": "نسخة",
+          "en": "Rev"
+        },
+        "type": "number",
+        "width": 70,
+        "readonly": true,
+        "hidden": true
+      },
+      {
+        "key": "deleted_at",
+        "label": {
+          "ar": "محذوف",
+          "en": "Deleted"
+        },
+        "type": "date",
+        "width": 140,
+        "readonly": true,
+        "hidden": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "product": "nabd-clinic",
+  "appId": "com.mohamed.system.nabd",
+  "name": {
+    "ar": "نبض — إدارة العيادة",
+    "en": "Nabd Clinic"
+  },
+  "edition": "subscription",
+  "accent": "#0f766e",
+  "currency": "EGP",
+  "locale": "ar",
+  "updateUrl": "",
+  "supportPhone": "",
+  "icon": "🩺",
+  "brand": {
+    "vendor": "Nexus Arab",
+    "author": "Mohamed-Nitro"
+  },
+  "graceDays": 1
+}

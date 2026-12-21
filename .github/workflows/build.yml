@@ -2,76 +2,59 @@ name: build-windows
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'v3-redesign']
     tags: ['v*']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  windows:
-    runs-on: windows-latest
-    permissions:
-      contents: write
+  test:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: '22'
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Build renderer
+        run: npm run build:renderer
 
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Install dependencies
         run: npm ci
-
-      - name: Type-check and build renderer
+      - name: Build renderer
         run: npm run build
-
-      # npx, not ./node_modules/.bin/electron: on the Windows runner the default
-      # shell is PowerShell and the extension-less POSIX shim is not runnable.
-      # Output is captured so a failure explains itself in the step summary and
-      # in an annotation, which are readable on a public repo without signing in.
-      - name: Backend smoke tests
-        shell: bash
-        run: |
-          # GitHub runs bash with -e -o pipefail, so the failing pipeline is
-          # captured with || instead of relying on PIPESTATUS after the fact.
-          status=0
-          npx electron scripts/smoke.js 2>&1 | tee smoke.log || status=$?
-          if [ "$status" -ne 0 ]; then
-            {
-              echo "### Backend smoke tests failed"
-              echo '```'
-              tail -30 smoke.log
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            # Annotations are readable without signing in, so the last lines of
-            # the log go out one per annotation: that is where the assertion says
-            # which check failed and why.
-            while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error::smoke tail: ${line//\%/\%25}"
-            done < <(tail -8 smoke.log)
-          fi
-          exit "$status"
-        env:
-          ELECTRON_RUN_AS_NODE: '1'
-
-      - name: Package installer + portable exe
-        run: npx electron-builder --win --publish never
+      - name: Package Windows installer
+        run: npx electron-builder --win nsis --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+      - name: List build output
+        shell: bash
+        run: ls -la release || true
+      - uses: actions/upload-artifact@v4
         with:
           name: nabd-clinic-windows
           path: |
             release/*.exe
             release/*.blockmap
           if-no-files-found: error
-
       - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            release/*.exe
-          generate_release_notes: true
+          files: release/*.exe
+          name: Nabd Clinic ${{ github.ref_name }}
+          body: |
+            Nabd Clinic — Windows build from the v3 redesign branch.
+            Installer (NSIS). License/activation runs on the Miftah demo key.

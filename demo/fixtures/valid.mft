@@ -1,0 +1,8 @@
+{
+  "key": "MFT1.eyJ2IjoyLCJraWQiOiJtMSIsInAiOiJuYWJkLWNsaW5pYyIsImMiOiLYudmK2KfYr9ipINin2YTZhtmI2LEiLCJoIjoiQ0tZUC1YRUFHLUM4WjUtWEczRCIsImlhdCI6MTc5Nzc3NTk0NiwiZXhwIjoxODI5MzExOTQ2LCJlZCI6InBybyIsImlkIjoiTkItMDAwMSJ9.hn22WKrIPJsXh46SDmvd6FBMXpShMMNn95mzap7ul6asJmxAZmB-1J4QCIeRXh6ydo4mwLym_uGhMoVo8xl5CQ",
+  "product": "nabd-clinic",
+  "hwid": "CKYP-XEAG-C8Z5-XG3D",
+  "scenario": "valid",
+  "expect": "OK",
+  "note": "TEST key from testdata/vectors.json — not a customer license"
+}
